@@ -8,7 +8,7 @@ import axios, {
 // Dev/proxy: Vite proxies "/api" -> "http://localhost:5199".
 // Keep endpoints RELATIVE to /api/v1 (e.g., "/staff", "/auth/login", etc.).
 const api = axios.create({
-  baseURL: "/api/v1",
+  baseURL: (import.meta.env.VITE_API_BASE_URL?.trim() || "").replace(/\/+$/, "") + "/api/v1",
   withCredentials: false,
   timeout: 30000,
   headers: {

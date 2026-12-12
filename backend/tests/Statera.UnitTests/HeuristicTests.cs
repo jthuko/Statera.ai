@@ -10,6 +10,9 @@ using Statera.Domain.Staffing; // RuleConstraint
 
 public class HeuristicTests
 {
+    // 15:00 UTC falls inside the Texas availability window year-round.
+    private static readonly DateTime ShiftStartUtc = new(2026, 12, 14, 15, 0, 0, DateTimeKind.Utc);
+
     private class FakeRepo : IRepository
     {
         public Task<List<Staff>> GetAllStaffAsync(CancellationToken ct)
@@ -66,7 +69,7 @@ public class HeuristicTests
                         LicenseType     = "RN",
                         LicenseNumber   = "TX12345",
                         IssuedOn        = null,
-                        ExpiresOn       = DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(6)),
+                        ExpiresOn       = DateOnly.FromDateTime(ShiftStartUtc.AddMonths(6)),
                         IsActive        = true,
                         VerificationUrl = null
                     }
@@ -75,7 +78,7 @@ public class HeuristicTests
                 {
                     new StaffAvailability
                     {
-                        DayOfWeek  = DateTime.UtcNow.ToLocalTime().DayOfWeek,
+                        DayOfWeek  = ShiftStartUtc.DayOfWeek,
                         StartLocal = new TimeSpan(8, 0, 0),
                         EndLocal   = new TimeSpan(20, 0, 0)
                     }
@@ -92,7 +95,7 @@ public class HeuristicTests
         var heuristic = new HeuristicAssignmentSuggestionService(new FakeRepo(), new LicensePolicyService());
 
         var unitId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-        var start = DateTime.UtcNow.Date.AddHours(13);
+        var start = ShiftStartUtc;
 
         var res = await heuristic.SuggestAsync(
             startUtc: start,

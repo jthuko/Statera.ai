@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Statera.Api.Persistence.Migrations
 {
     /// <inheritdoc />
+    [Microsoft.EntityFrameworkCore.Infrastructure.DbContext(typeof(Statera.Infrastructure.AppDbContext))]
+    [Migration("20260301000000_AddFacilityTrial")]
     public partial class AddFacilityTrial : Migration
     {
         /// <inheritdoc />
