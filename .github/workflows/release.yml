@@ -12,31 +12,34 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: statera/backend } }
+    defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: '8.0.x' }
-      - run: dotnet restore Statera.sln
+        with: { dotnet-version: '10.0.405' }
+      - run: dotnet tool restore
+      - run: dotnet restore Statera.sln -p:NuGetAuditMode=all
       - run: dotnet build Statera.sln -c Release --no-restore
       - run: dotnet test Statera.sln -c Release --no-build --logger "trx;LogFileName=test_results.trx"
+        env: { STATERA_TEST_SQL: "1" }
       - run: dotnet publish src/Statera.Api/Statera.Api.csproj -c Release -o out
       - run: cd out && zip -r ../../backend-api.zip .
       - uses: actions/upload-artifact@v4
-        with: { name: backend-api, path: statera/backend-api.zip }
+        with: { name: backend-api, path: backend-api.zip }
   frontend:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: statera/frontend/statera-web } }
+    defaults: { run: { working-directory: frontend/statera-web } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: 'npm', cache-dependency-path: statera/frontend/statera-web/package.json }
+        with: { node-version: 20, cache: 'npm', cache-dependency-path: frontend/statera-web/package.json }
       - run: npm ci
       - run: npm test -- --run
       - run: npm run build
-      - run: cd dist && zip -r ../../frontend-dist.zip .
+        env: { VITE_API_BASE_URL: "" }
+      - run: cd dist && zip -r ../../../frontend-dist.zip .
       - uses: actions/upload-artifact@v4
-        with: { name: frontend-dist, path: statera/frontend-dist.zip }
+        with: { name: frontend-dist, path: frontend-dist.zip }
   images:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
@@ -48,8 +51,8 @@ jobs:
         with: { registry: ghcr.io, username: ${{ github.actor }}, password: ${{ secrets.GITHUB_TOKEN }} }
       - uses: docker/build-push-action@v6
         with:
-          context: statera/backend
-          file: statera/backend/Dockerfile
+          context: backend
+          file: backend/Dockerfile
           push: true
           platforms: linux/amd64
           tags: |
@@ -60,8 +63,8 @@ jobs:
           cache-to: type=gha,mode=max
       - uses: docker/build-push-action@v6
         with:
-          context: statera/frontend/statera-web
-          file: statera/frontend/statera-web/Dockerfile
+          context: frontend/statera-web
+          file: frontend/statera-web/Dockerfile
           push: true
           platforms: linux/amd64
           tags: |
@@ -79,7 +82,7 @@ jobs:
         with: { name: backend-api, path: . }
       - uses: actions/download-artifact@v4
         with: { name: frontend-dist, path: . }
-      - run: zip -r statera-monorepo.zip statera -x "statera/**/.git/*"
+      - run: git archive --format=zip --output=statera-monorepo.zip HEAD
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

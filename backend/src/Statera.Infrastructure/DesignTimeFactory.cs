@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
 
@@ -7,7 +7,7 @@ namespace Statera.Infrastructure
     /// <summary>
     /// Ensures EF Tools always have a connection string at design-time (dotnet ef ...).
     /// Priority:
-    /// 1) env var ConnectionStrings__Default
+    /// 1) ConnectionStrings__DefaultConnection, then legacy ConnectionStrings__Default
     /// 2) statera/backend/src/Statera.Api/appsettings.Development.json
     /// 3) fallback to (localdb)\MSSQLLocalDB
     /// </summary>
@@ -16,7 +16,8 @@ namespace Statera.Infrastructure
         public AppDbContext CreateDbContext(string[] args)
         {
             // 1) Env var first (works well in CI or local shells)
-            var fromEnv = Environment.GetEnvironmentVariable("ConnectionStrings__Default");
+            var fromEnv = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+                ?? Environment.GetEnvironmentVariable("ConnectionStrings__Default");
             if (!string.IsNullOrWhiteSpace(fromEnv))
                 return Build(fromEnv);
 
@@ -31,7 +32,7 @@ namespace Statera.Infrastructure
                 .AddEnvironmentVariables()
                 .Build();
 
-            var cs = cfg.GetConnectionString("Default");
+            var cs = cfg.GetConnectionString("DefaultConnection") ?? cfg.GetConnectionString("Default");
             if (!string.IsNullOrWhiteSpace(cs))
                 return Build(cs);
 

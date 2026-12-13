@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
@@ -45,10 +45,10 @@ public static class FacilitiesEndpoints
         })
         .RequireAuthorization("Authenticated");
 
-        // GET /api/v1/facilities/{id}
-        g.MapGet("/{id:guid}", async (Guid id, [FromServices] AppDbContext db, CancellationToken ct) =>
+        // GET /api/v1/facilities/{facilityId}
+        g.MapGet("/{facilityId:guid}", async (Guid facilityId, [FromServices] AppDbContext db, CancellationToken ct) =>
         {
-            var e = await db.Facilities.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+            var e = await db.Facilities.AsNoTracking().FirstOrDefaultAsync(x => x.Id == facilityId, ct);
             return e is null
                 ? Results.NotFound()
                 : Results.Ok(new FacilityItemResponse(e.Id, e.Name, e.Address, e.City, e.State, e.Zip));
@@ -87,10 +87,10 @@ public static class FacilitiesEndpoints
         })
         .RequireAuthorization("OwnerOnly");
 
-        // PUT /api/v1/facilities/{id}
-        g.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateFacilityRequest req, [FromServices] AppDbContext db, CancellationToken ct) =>
+        // PUT /api/v1/facilities/{facilityId}
+        g.MapPut("/{facilityId:guid}", async (Guid facilityId, [FromBody] UpdateFacilityRequest req, [FromServices] AppDbContext db, CancellationToken ct) =>
         {
-            var e = await db.Facilities.FirstOrDefaultAsync(x => x.Id == id, ct);
+            var e = await db.Facilities.FirstOrDefaultAsync(x => x.Id == facilityId, ct);
             if (e is null) return Results.NotFound();
 
             if (req.Name is not null) e.Name = req.Name.Trim();
