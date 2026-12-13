@@ -1,4 +1,4 @@
-﻿
+
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -165,26 +165,15 @@ v1.MapBillingEndpoints();
 // Convenience: root -> Swagger
 app.MapGet("/", () => Results.Redirect("/swagger"));
 
-// Database initialization and seeding
-using (var scope = app.Services.CreateScope())
+// Deployment applies reviewed migrations separately from web startup.
+if (app.Environment.IsDevelopment())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-
-    // Only use MigrateAsync when migration history already exists (i.e. production).
-    // When history is empty (EnsureCreated was used, or dev wipe just happened)
-    // the seeder will re-create via EnsureCreated, which picks up the current model.
-    var appliedMigrations = await db.Database.GetAppliedMigrationsAsync();
-    if (appliedMigrations.Any())
-    {
-        await db.Database.MigrateAsync();
-    }
-
+    using var scope = app.Services.CreateScope();
     await DevDataSeeder.ResetAndSeedAsync(
         scope.ServiceProvider,
-        logger,
-        app.Environment.IsDevelopment(),
-        resetDatabase: false  // Never wipe data — preserves accounts across restarts
+        scope.ServiceProvider.GetRequiredService<ILogger<Program>>(),
+        true,
+        resetDatabase: app.Configuration.GetValue<bool>("Development:ResetDatabase")
     );
 }
 

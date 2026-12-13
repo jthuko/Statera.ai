@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Statera.Api.Persistence.Migrations
 {
     /// <inheritdoc />
+    [Microsoft.EntityFrameworkCore.Infrastructure.DbContext(typeof(Statera.Infrastructure.AppDbContext))]
+    [Migration("20260301120000_AddStripeTofacility")]
     public partial class AddStripeTofacility : Migration
     {
         /// <inheritdoc />

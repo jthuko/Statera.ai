@@ -38,18 +38,14 @@ public class FacilityAccessHandler : AuthorizationHandler<FacilityAccessRequirem
         // Extract the facilityId from the HTTP route
         if (context.Resource is not HttpContext httpCtx)
         {
-            // If there is no HttpContext resource (e.g. unit tests), succeed by default
-            context.Succeed(requirement);
             return Task.CompletedTask;
         }
 
         var routeValues = httpCtx.Request.RouteValues;
 
-        // If this endpoint has no {facilityId} in the route, allow it through
         if (!routeValues.TryGetValue("facilityId", out var rawId) ||
             !Guid.TryParse(rawId?.ToString(), out var requestedFacilityId))
         {
-            context.Succeed(requirement);
             return Task.CompletedTask;
         }
 

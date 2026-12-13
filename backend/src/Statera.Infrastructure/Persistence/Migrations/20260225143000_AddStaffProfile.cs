@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Statera.Api.Persistence.Migrations
 {
     /// <inheritdoc />
+    [Microsoft.EntityFrameworkCore.Infrastructure.DbContext(typeof(Statera.Infrastructure.AppDbContext))]
+    [Migration("20260225143000_AddStaffProfile")]
     public partial class AddStaffProfile : Migration
     {
         /// <inheritdoc />

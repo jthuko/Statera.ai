@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Statera.Api.Persistence.Migrations
 {
     /// <inheritdoc />
+    [Microsoft.EntityFrameworkCore.Infrastructure.DbContext(typeof(Statera.Infrastructure.AppDbContext))]
+    [Migration("20260302000000_AddPlanTierToFacility")]
     public partial class AddPlanTierToFacility : Migration
     {
         /// <inheritdoc />
