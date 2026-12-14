@@ -763,7 +763,7 @@ function SchedulerTab({ facilityId, addNotification, setToast }: {
             <TableBody>
               {sorted.map(r => (
                 <TableRow key={r.staffId} sx={{ opacity: r.accepted ? 0.5 : 1, "&:hover": { bgcolor: "rgba(0,137,123,0.04)" } }}>
-                  <TableCell fontWeight={500}>{r.name}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{r.name}</TableCell>
                   <TableCell><Chip label={r.role ?? "—"} size="small" variant="outlined" sx={{ fontSize: 11 }} /></TableCell>
                   <TableCell align="center"><Chip label={r.score.toFixed(0)} size="small" color={scoreColor(r.score)} sx={{ fontWeight: 700 }} /></TableCell>
                   <TableCell><Typography variant="caption" color="text.secondary">{r.reasoning}</Typography></TableCell>
@@ -894,7 +894,7 @@ function TimeClockTab({ facilityId, setToast }: {
                 </TableCell></TableRow>
               ) : entries.map(e => (
                 <TableRow key={e.id} hover sx={{ "&:hover": { bgcolor: "rgba(0,137,123,0.04)" } }}>
-                  <TableCell fontWeight={500}>{e.staffName ?? e.staffId.slice(0, 8)}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{e.staffName ?? e.staffId.slice(0, 8)}</TableCell>
                   <TableCell sx={{ whiteSpace: "nowrap" }}>{dayjs(e.clockInUtc).format("MMM D, h:mm a")}</TableCell>
                   <TableCell sx={{ whiteSpace: "nowrap" }}>{e.clockOutUtc ? dayjs(e.clockOutUtc).format("MMM D, h:mm a") : "—"}</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 600 }}>{hrs(e)}</TableCell>

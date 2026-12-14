@@ -1,4 +1,38 @@
-# Deployment checks, December 12, 2026
+# Deployment checks, December 14, 2026
+
+Hold release and paid enrollment. This section supersedes the historical notes below.
+
+## Local evidence
+
+The checkout already uses .NET 10. CI and the SDK image pin 10.0.405, the runtime image pins 10.0.16 and EF packages and the local tool use 10.0.16. The backend directory rejected installed SDK 10.0.401. Preserve the release pin and repeat on 10.0.405 before release. From repository root with SDK 10.0.401, run `dotnet build backend/Statera.sln -c Release` then `dotnet test backend/Statera.sln -c Release --no-build`. Zero build warnings. Four passes and one opt-in skip initially, five passes with isolated SQL after test changes. In frontend/statera-web, `npm.cmd run build` passed with a 523.93 kB minified entry chunk above the 500 kB threshold.
+
+Created a private SQL Server 2025 LocalDB instance after checking for a name collision and confirmed only system databases before use. For a repeat use a fresh StateraAudit name followed by ten lowercase hexadecimal digits and set STATERA_DISPOSABLE_SQL_SERVER only in the test process. Production startup left the generated database absent. Liveness returned 200 and readiness returned 503 before migration and 503 after InitialCreate alone. All seven applied IDs matched EF discovery in order and readiness returned 200. Assigned reads and update persisted, foreign reads and update returned 403 and the foreign record remained unchanged. Production has no startup migration switch or seeding. Development runs the seeder.
+
+Separately used EF 10.0.16 database update to InitialCreate on AuditUpgrade, inserted a synthetic Austin facility and its North unit, then applied the six remaining migrations. The join survived with capacity 42 and defaults Trial and Growth. A native full COPY_ONLY backup with CHECKSUM passed RESTORE VERIFYONLY. RESTORE DATABASE WITH MOVE and CHECKSUM to AuditRestore on the same instance used separate data and log files. Both IDs, joined values and all seven history entries matched by SQL query. DBCC CHECKDB reported no errors. This covers a full backup at one recovery point. No sanitized customer backup, log replay, managed restore, prior runtime or authenticated HTTP against the restored copy was exercised.
+
+A second empty database, AuditClean, passed a one-pass update through AddPlanTierToFacility after restarting LocalDB and extending the login timeout. All seven SQL history IDs matched migrations list --no-connect in order. Offline discovery cannot report pending status. The instance was stopped with synthetic databases retained.
+
+## Production configuration and release order
+
+- Set ASPNETCORE_ENVIRONMENT and DOTNET_ENVIRONMENT to Production. Align ASPNETCORE_URLS with port 8080 and terminate TLS at ingress. Keep Development__ResetDatabase unset. Inject a dedicated Jwt__Key of at least 32 UTF-8 bytes without the dev- prefix securely and explicitly set Jwt__Issuer and Jwt__Audience. Swagger is development-only.
+- Inject ConnectionStrings__DefaultConnection separately for migration and runtime, with distinct identities targeting the same private SQL database. Require encrypted transport and certificate validation. For a self-hosted SQL container configure ACCEPT_EULA and MSSQL_SA_PASSWORD, persistent storage and monitored backups. Compose uses legacy SA_PASSWORD and ConnectionStrings__Default. Managed SQL does not need container bootstrap settings.
+- Build with VITE_API_BASE_URL set to the public origin without /api/v1, or explicitly empty for same-origin. The tracked .env.local currently leaves the origin empty. Compose uses VITE_API_URL instead. Route /api/v1 to the API before the nginx SPA fallback. Separate origins require an API CORS allowlist, currently absent. Never put secrets in Vite variables.
+- For sandbox billing configure Stripe__SecretKey, Stripe__WebhookSecret, Stripe__PriceId, Stripe__SuccessUrl and Stripe__CancelUrl. App Runner lacks this wiring. Use HTTPS return routes /billing/success and /trial-expired. Optional AI requires Anthropic__ApiKey and external integrations need their provider settings.
+
+1. Verify target identity, history, backup retention and restore rehearsal. Quiesce writes and take and verify a fresh recoverable backup.
+2. Run the reviewed migration once with the migration identity. Compare ordered history with EF discovery and verify representative joins. Resolve legacy Trial records without end dates before cutover because production denies them while frontend hasGrowthAccess accepts them. The upgrade fixture receives this null end date.
+3. Start the Production API with runtime credentials. Require 200 from /api/v1/ping, /api/v1/health/live and /api/v1/health/ready. Readiness checks connectivity and ordered history.
+4. Check frontend routing, login, /api/v1/auth/me, assigned facility list and detail, foreign denial, subscription restrictions and logs before enabling traffic. On failure keep writes paused, preserve evidence and restore separately with a compatible application before switching traffic.
+
+## Stripe audit
+
+TrialExpired sends Growth and the first facility ID to POST /api/v1/billing/checkout-session. FacilityAdmin or Owner must have the matching claim. Foreign facility and unsupported plan tests passed. Checkout requires a test key, webhook secret and configured price. It creates or reuses a customer and requests one subscription item with facility and price metadata on the session and subscription. Existing active or linked subscriptions return conflict, including cancelled accounts with retained IDs.
+
+POST /api/v1/billing/webhook verifies the raw signed payload. Tampering returned 400. Signed synthetic SQL tests covered unpaid completion ignored, matching paid completion activating Growth, invoice failure expiring access, paid invoice recovery, deletion cancelling access and replayed Checkout leaving expired or cancelled status unchanged. Cancelled facility detail and units and elapsed trial detail returned 402. Subscription updates also handle canceled, past_due and unpaid. Scheduled cancellation depends on subsequent events.
+
+No usable sandbox configuration was found in environment or API settings. No Stripe-hosted transaction ran. Live Checkout keys are rejected and live events return 503. Before enabling payment, validate actual recurring price and event schema, add durable event deduplication and ordering or reconciliation (an older failed invoice can override recovery), prevent concurrent duplicate sessions and provide a cancellation and resubscription path. Verify multi-facility selection, return-page refresh, failed payment, retries, recovery and cancellation with a real sandbox customer and HTTPS webhook. Require explicit reviewed live-mode support before supplying live credentials.
+
+## Historical notes from December 12, 2026
 
 Hold deployment and paid activation. This update supersedes the older report for runtime, discovery and test results. No shared database was queried or changed. No backup or recovery path was exercised.
 
@@ -10,9 +44,9 @@ Initial SDK 10.0.401, net10.0, local EF tool and EF packages 10.0.16. Run dotnet
 
 Offline EF commands from backend with ConnectionStrings__DefaultConnection pointing to an unreachable loopback endpoint
 
-    dotnet ef migrations list --no-connect --project src/Statera.Infrastructure --startup-project src/Statera.Api -c Release --no-build
-    dotnet ef migrations has-pending-model-changes --project src/Statera.Infrastructure --startup-project src/Statera.Api -c Release --no-build
-    dotnet ef migrations script --idempotent --project src/Statera.Infrastructure --startup-project src/Statera.Api -c Release --no-build --output src/Statera.Infrastructure/obj/readiness.sql
+    dotnet ef migrations list --no-connect --project src/Statera.Infrastructure --startup-project src/Statera.Api --configuration Release --no-build
+    dotnet ef migrations has-pending-model-changes --project src/Statera.Infrastructure --startup-project src/Statera.Api --configuration Release --no-build
+    dotnet ef migrations script --idempotent --project src/Statera.Infrastructure --startup-project src/Statera.Api --configuration Release --no-build --output src/Statera.Infrastructure/obj/readiness.sql
 
 Seven discovered migrations from InitialCreate through AddPlanTierToFacility, seven history inserts and no pending model changes. SQL execution remains unverified on both runtimes. Docker Desktop Linux engine was unreachable twice. The running default SQL service has no confirmed disposable designation.
 

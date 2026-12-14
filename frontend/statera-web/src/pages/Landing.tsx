@@ -5,29 +5,27 @@ import {
   Box, Button, Card, CardContent, Chip, Container, Divider, Grid,
   IconButton, Stack, Tab, Tabs, Typography, useTheme, useMediaQuery,
 } from "@mui/material";
-import {
-  AutoAwesome as AIIcon,
-  CalendarMonth as CalendarIcon,
-  Group as GroupIcon,
-  AccessTime as ClockIcon,
-  Rule as RuleIcon,
-  WorkHistory as OpenShiftIcon,
-  BeachAccess as TimeOffIcon,
-  Analytics as AnalyticsIcon,
-  CheckCircle as CheckIcon,
-  ArrowForward as ArrowIcon,
-  ExpandMore as ExpandMoreIcon,
-  Star as StarIcon,
-  TrendingDown as TrendingDownIcon,
-  AccessAlarm as AlarmIcon,
-  Psychology as PsychologyIcon,
-  Shield as ShieldIcon,
-  Smartphone as PhoneIcon,
-  Notifications as NotifIcon,
-  TableChart as TableChartIcon,
-  Close as CloseIcon,
-  Menu as MenuIcon,
-} from "@mui/icons-material";
+import AIIcon from "@mui/icons-material/AutoAwesome";
+import CalendarIcon from "@mui/icons-material/CalendarMonth";
+import GroupIcon from "@mui/icons-material/Group";
+import ClockIcon from "@mui/icons-material/AccessTime";
+import RuleIcon from "@mui/icons-material/Rule";
+import OpenShiftIcon from "@mui/icons-material/WorkHistory";
+import TimeOffIcon from "@mui/icons-material/BeachAccess";
+import AnalyticsIcon from "@mui/icons-material/Analytics";
+import CheckIcon from "@mui/icons-material/CheckCircle";
+import ArrowIcon from "@mui/icons-material/ArrowForward";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import StarIcon from "@mui/icons-material/Star";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import AlarmIcon from "@mui/icons-material/AccessAlarm";
+import PsychologyIcon from "@mui/icons-material/Psychology";
+import ShieldIcon from "@mui/icons-material/Shield";
+import PhoneIcon from "@mui/icons-material/Smartphone";
+import NotifIcon from "@mui/icons-material/Notifications";
+import TableChartIcon from "@mui/icons-material/TableChart";
+import CloseIcon from "@mui/icons-material/Close";
+import MenuIcon from "@mui/icons-material/Menu";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import StateraLogo from "../assets/statera-logo.png";
@@ -41,7 +39,7 @@ const DARK_BG    = "#070d0e";
 const DARK_CARD  = "#0e1a1c";
 const DARK_CARD2 = "#132022";
 
-const HERO_IMAGE    = "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=80";
+const HERO_IMAGE = "radial-gradient(ellipse at top right, #165052, #081521)";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -134,14 +132,14 @@ function NavBar({ mobileMenuOpen, setMobileMenuOpen }: { mobileMenuOpen: boolean
                 }}>
                   Sign In
                 </Button>
-                <Button component={RouterLink} to="/signup" variant="contained" sx={{
+                <Button component={RouterLink} to="/demo" variant="contained" sx={{
                   bgcolor: TEAL_DARK, color: "#fff", fontWeight: 700, fontSize: 13,
                   textTransform: "none", px: 2.5, py: 0.9, borderRadius: 1.5,
                   display: { xs: "none", sm: "flex" },
                   boxShadow: "0 0 16px rgba(0,137,123,0.4)",
                   "&:hover": { bgcolor: "#00796b", boxShadow: "0 0 24px rgba(0,137,123,0.6)" },
                 }}>
-                  Get Started Free
+                  Request a Demo
                 </Button>
               </>
             )}
@@ -180,11 +178,11 @@ function NavBar({ mobileMenuOpen, setMobileMenuOpen }: { mobileMenuOpen: boolean
                   }}>
                     Sign In
                   </Button>
-                  <Button component={RouterLink} to="/signup" fullWidth variant="contained" onClick={() => setMobileMenuOpen(false)} sx={{
+                  <Button component={RouterLink} to="/demo" fullWidth variant="contained" onClick={() => setMobileMenuOpen(false)} sx={{
                     bgcolor: TEAL_DARK, color: "#fff", fontWeight: 700, textTransform: "none", borderRadius: 1.5, py: 1.25,
                     "&:hover": { bgcolor: "#00796b" },
                   }}>
-                    Get Started
+                    Request a Demo
                   </Button>
                 </Stack>
               )}
@@ -604,6 +602,8 @@ function TestimonialCard({ quote, name, title, avatar }: { quote: string; name: 
           <Box
             component="img"
             src={avatar}
+            loading="lazy"
+            decoding="async"
             alt={name}
             sx={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover", border: "2px solid rgba(77,182,172,0.3)" }}
           />
@@ -654,13 +654,13 @@ function PricingCard({ plan, price, desc, features, highlight }: {
             </Stack>
           ))}
         </Stack>
-        <Button component={RouterLink} to="/signup" fullWidth variant={highlight ? "contained" : "outlined"} sx={{
+        <Button component={RouterLink} to="/demo" fullWidth variant={highlight ? "contained" : "outlined"} sx={{
           mt: 3, py: 1.25, fontWeight: 700, textTransform: "none", borderRadius: 2,
           ...(highlight
             ? { bgcolor: TEAL_DARK, color: "#fff", "&:hover": { bgcolor: "#00796b" } }
             : { borderColor: "rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.8)", "&:hover": { borderColor: TEAL, color: TEAL } }),
         }}>
-          Get Started
+          Request a Demo
         </Button>
       </CardContent>
     </Card>
@@ -745,7 +745,7 @@ export default function Landing() {
     {
       quote: "We cut our weekly scheduling time from 6 hours to under 30 minutes. The AI suggestions are surprisingly accurate — it already knows which nurses prefer which shifts.",
       name: "Sarah M.",
-      title: "Director of Nursing, Regional Medical Center",
+      title: "Director of Nursing, Hospitals",
       avatar: "https://i.pravatar.cc/80?img=47",
     },
     {
@@ -813,7 +813,7 @@ export default function Landing() {
   const FAQS = [
     {
       q: "How does the AI Scheduler work?",
-      a: "Statera's AI analyzes each staff member's availability windows, credentials (RN, LPN, CNA, etc.), time-off records, and facility-specific rules. It then ranks available staff for each open shift and presents the top suggestions. You can accept the best match or pick from alternatives. The system learns from your scheduling patterns over time.",
+      a: "Statera's AI analyzes each staff member's availability windows, credentials (RN, LPN, CNA, etc.), time-off records, and facility-specific rules. It then ranks available staff for each open shift and presents the top suggestions. You can accept the best match or pick from alternatives.",
     },
     {
       q: "Do staff need to download an app?",
@@ -825,7 +825,7 @@ export default function Landing() {
     },
     {
       q: "How do the Gusto and QuickBooks integrations work?",
-      a: "Once you connect your Gusto or QuickBooks account in Facility Settings → Integrations (OAuth-based), you can export approved time clock entries directly to your payroll provider in one click. Each staff member is mapped to their employee ID in the provider.",
+      a: "Ask us about payroll integration availability for your facility during your demo.",
     },
     {
       q: "Can I manage multiple facilities from one account?",
@@ -833,7 +833,7 @@ export default function Landing() {
     },
     {
       q: "Is my data secure?",
-      a: "All data is encrypted in transit (TLS 1.3) and at rest. Access tokens are stored securely and role-based access control ensures each user sees only what they're authorized to see. We follow healthcare data security best practices.",
+      a: "Use only business contact details for a demo. Ask about security requirements before sharing any facility information.",
     },
   ];
 
@@ -867,7 +867,7 @@ export default function Landing() {
         {/* Background image */}
         <Box sx={{
           position: "absolute", inset: 0, zIndex: 0,
-          backgroundImage: `url(${HERO_IMAGE})`,
+          backgroundImage: HERO_IMAGE,
           backgroundSize: "cover", backgroundPosition: "center",
           opacity: 0.07,
         }} />
@@ -914,7 +914,7 @@ export default function Landing() {
               {/* CTA buttons */}
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 4 }}>
                 <Button
-                  component={RouterLink} to="/signup" variant="contained" size="large"
+                  component={RouterLink} to="/demo" variant="contained" size="large"
                   endIcon={<ArrowIcon />}
                   sx={{
                     bgcolor: TEAL_DARK, color: "#fff", px: 4, py: 1.75, fontSize: 15, fontWeight: 700,
@@ -924,13 +924,13 @@ export default function Landing() {
                     "&:hover": { bgcolor: "#00796b", boxShadow: "0 0 36px rgba(0,137,123,0.7)" },
                   }}
                 >
-                  Start Free Trial
+                  Request a Demo
                 </Button>
               </Stack>
 
               {/* Trust indicators */}
               <Stack direction="row" spacing={3} flexWrap="wrap" gap={1.5}>
-                {["No credit card required", "7-day free trial", "Cancel anytime"].map(t => (
+                {["Personal walkthrough", "No credit card required"].map(t => (
                   <Stack key={t} direction="row" spacing={0.75} alignItems="center">
                     <CheckIcon sx={{ fontSize: 15, color: TEAL }} />
                     <Typography sx={{ fontSize: 13, color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>{t}</Typography>
@@ -982,15 +982,15 @@ export default function Landing() {
       <Box sx={{ py: 4, borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)", bgcolor: "rgba(255,255,255,0.015)" }}>
         <Container maxWidth="lg">
           <Typography sx={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.3)", fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", mb: 3 }}>
-            Trusted by healthcare facilities nationwide
+            Designed for healthcare teams
           </Typography>
           <Stack direction="row" spacing={0} flexWrap="wrap" justifyContent="center" alignItems="center" gap={{ xs: 2.5, md: 4 }}>
             {[
-              "Regional Medical Center",
-              "Sunrise Long-Term Care",
-              "Metro Urgent Care Network",
-              "Valley Health System",
-              "Northside Clinic Group",
+              "Hospitals",
+              "Long-term care",
+              "Urgent care",
+              "Health systems",
+              "Clinics",
             ].map(org => (
               <Typography key={org} sx={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.18)", letterSpacing: 0.5 }}>
                 {org}
@@ -1108,12 +1108,12 @@ export default function Landing() {
                     </Stack>
                   ))}
                 </Stack>
-                <Button component={RouterLink} to="/signup" variant="contained" sx={{
+                <Button component={RouterLink} to="/demo" variant="contained" sx={{
                   mt: 4, bgcolor: TEAL_DARK, color: "#fff", px: 3.5, py: 1.25, fontWeight: 700,
                   textTransform: "none", borderRadius: 2,
                   "&:hover": { bgcolor: "#00796b" },
                 }}>
-                  Try It Free
+                  Request a Demo
                 </Button>
               </Grid>
               <Grid item xs={12} md={7}>
@@ -1222,7 +1222,7 @@ export default function Landing() {
               Simple, transparent pricing
             </Typography>
             <Typography sx={{ color: "rgba(255,255,255,0.5)", maxWidth: 480, mx: "auto" }}>
-              Start free for 7 days. No credit card required. Cancel anytime.
+              Explore proposed pricing and request a walkthrough for your facility.
             </Typography>
           </Box>
           <Grid container spacing={{ xs: 2.5, md: 3 }} alignItems="stretch">
@@ -1234,7 +1234,7 @@ export default function Landing() {
           </Grid>
           <Box sx={{ mt: 4, textAlign: "center" }}>
             <Typography sx={{ color: "rgba(255,255,255,0.4)", fontSize: 13 }}>
-              All plans include 7-day free trial · No setup fees · Prices in USD
+              Indicative pricing in USD · Enrollment is currently closed
             </Typography>
           </Box>
         </Container>
@@ -1307,7 +1307,7 @@ export default function Landing() {
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} justifyContent="center">
             <Button
-              component={RouterLink} to="/signup" variant="contained" size="large"
+              component={RouterLink} to="/demo" variant="contained" size="large"
               endIcon={<ArrowIcon />}
               sx={{
                 bgcolor: TEAL_DARK, color: "#fff", px: 5, py: 2, fontSize: 16, fontWeight: 700,
@@ -1316,11 +1316,11 @@ export default function Landing() {
                 "&:hover": { bgcolor: "#00796b", boxShadow: "0 0 48px rgba(0,137,123,0.8)" },
               }}
             >
-              Start Free Trial
+              Request a Demo
             </Button>
           </Stack>
           <Typography sx={{ mt: 3, color: "rgba(255,255,255,0.35)", fontSize: 13 }}>
-            No credit card &bull; Full access &bull; Cancel anytime
+            No payment required &bull; Business inquiries only
           </Typography>
         </Container>
       </Box>
@@ -1350,7 +1350,7 @@ export default function Landing() {
               <Typography sx={{ fontWeight: 700, color: "rgba(255,255,255,0.6)", mb: 2, fontSize: 12, letterSpacing: 1, textTransform: "uppercase" }}>Product</Typography>
               <Stack spacing={1.25}>
                 {["AI Scheduler", "Assignments", "Open Shifts", "Time Off", "Time Clock", "Coverage Analytics"].map(l => (
-                  <Typography key={l} component={RouterLink} to="/login" sx={{ fontSize: 13.5, color: "rgba(255,255,255,0.45)", textDecoration: "none", "&:hover": { color: TEAL } }}>{l}</Typography>
+                  <Typography key={l} component="a" href="#features" sx={{ fontSize: 13.5, color: "rgba(255,255,255,0.45)", textDecoration: "none", "&:hover": { color: TEAL } }}>{l}</Typography>
                 ))}
               </Stack>
             </Grid>
@@ -1369,8 +1369,8 @@ export default function Landing() {
             <Grid item xs={12} sm={4} md={3}>
               <Typography sx={{ fontWeight: 700, color: "rgba(255,255,255,0.6)", mb: 2, fontSize: 12, letterSpacing: 1, textTransform: "uppercase" }}>Company</Typography>
               <Stack spacing={1.25} sx={{ mb: 3 }}>
-                {["About Us", "Contact Sales", "Privacy Policy", "Terms of Service", "Security"].map(l => (
-                  <Typography key={l} sx={{ fontSize: 13.5, color: "rgba(255,255,255,0.45)", cursor: "pointer", "&:hover": { color: TEAL } }}>{l}</Typography>
+                {["Contact", "Privacy", "Terms"].map(l => (
+                  <Typography key={l} component={RouterLink} to={"/" + l.toLowerCase()} sx={{ fontSize: 13.5, color: "rgba(255,255,255,0.8)", cursor: "pointer", "&:hover": { color: TEAL } }}>{l}</Typography>
                 ))}
               </Stack>
               <Button component={RouterLink} to="/login" variant="outlined" fullWidth sx={{
@@ -1390,8 +1390,8 @@ export default function Landing() {
               © {new Date().getFullYear()} Statera AI. All rights reserved. Built for healthcare workforce management.
             </Typography>
             <Stack direction="row" spacing={3}>
-              {["Privacy", "Terms", "Security", "HIPAA"].map(l => (
-                <Typography key={l} sx={{ fontSize: 12, color: "rgba(255,255,255,0.25)", cursor: "pointer", "&:hover": { color: TEAL } }}>{l}</Typography>
+              {["Privacy", "Terms"].map(l => (
+                <Typography key={l} component={RouterLink} to={"/" + l.toLowerCase()} sx={{ fontSize: 12, color: "rgba(255,255,255,0.8)", cursor: "pointer", "&:hover": { color: TEAL } }}>{l}</Typography>
               ))}
             </Stack>
           </Stack>

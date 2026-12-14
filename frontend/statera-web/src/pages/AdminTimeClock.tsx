@@ -7,7 +7,7 @@ import {
   MenuItem, Skeleton, Snackbar, Stack, TextField, Tooltip, Typography,
 } from "@mui/material";
 import { Download as DownloadIcon, TableChart as ExcelIcon } from "@mui/icons-material";
-import * as XLSX from "xlsx";
+
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
@@ -210,7 +210,7 @@ export default function AdminTimeClock() {
     URL.revokeObjectURL(url);
   }
 
-  function downloadExcel() {
+  async function downloadExcel() {
     const rows = entries.filter(x => x.clockOutUtc).map(e => {
       const lh = lunchHours(e);
       return {
@@ -227,13 +227,16 @@ export default function AdminTimeClock() {
         "Admin Notes":  e.adminNotes ?? "",
       };
     });
-    const ws = XLSX.utils.json_to_sheet(rows);
-    // Auto column widths
-    const colWidths = Object.keys(rows[0] ?? {}).map(k => ({ wch: Math.max(k.length, 12) }));
-    ws["!cols"] = colWidths;
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Time Clock");
-    XLSX.writeFile(wb, `timeclock-${from}-${to}.xlsx`);
+    if (!rows.length) return;
+    const { default: writeExcelFile } = await import("write-excel-file/browser");
+    const headers = Object.keys(rows[0]);
+    const data = rows.map(row => Object.values(row).map(value =>
+      typeof value === "number" ? { type: Number, value } : { type: String, value: String(value ?? "") }
+    ));
+    await writeExcelFile([headers.map(value => ({ type: String, value })), ...data], {
+      sheet: "Time Clock",
+      columns: headers.map(title => ({ width: Math.max(title.length, 12) })),
+    }).toFile(`timeclock-${from}-${to}.xlsx`);
   }
 
   async function exportToProvider(provider: "Gusto" | "QuickBooks") {

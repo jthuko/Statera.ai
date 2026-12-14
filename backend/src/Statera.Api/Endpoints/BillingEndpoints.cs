@@ -36,15 +36,25 @@ public static class BillingEndpoints
             CancellationToken ct) =>
         {
             var stripeOpts = opts.Value;
-            StripeConfiguration.ApiKey = stripeOpts.SecretKey;
-
-            var facilityIdStr = ctx.User.FindAll("facility_id").Select(c => c.Value).FirstOrDefault();
+            var role = ctx.User.FindFirstValue("system_role");
+            if (role is not ("FacilityAdmin" or "Owner")) return Results.Forbid();
+            var facilityIdStr = ctx.Request.Query["facilityId"].ToString();
             if (!Guid.TryParse(facilityIdStr, out var facilityId))
                 return Results.BadRequest(new { error = "No facility associated with this account" });
 
+            if (!ctx.User.HasClaim("facility_id", facilityId.ToString())) return Results.Forbid();
+            if (ctx.Request.Query["plan"] != "Growth") return Results.BadRequest();
+            if (!stripeOpts.SecretKey.StartsWith("sk_test_", StringComparison.Ordinal) || string.IsNullOrWhiteSpace(stripeOpts.WebhookSecret)
+                || !stripeOpts.PriceId.StartsWith("price_", StringComparison.Ordinal))
+                return Results.StatusCode(503);
+            StripeConfiguration.ApiKey = stripeOpts.SecretKey;
             var facility = await db.Facilities.FirstOrDefaultAsync(f => f.Id == facilityId, ct);
             if (facility is null)
                 return Results.NotFound(new { error = "Facility not found" });
+
+            if (facility.PlanStatus == Statera.Domain.PlanStatus.Active ||
+                facility.StripeSubscriptionId != null)
+                return Results.Conflict(new { error = "Existing subscription requires billing support." });
 
             var email = ctx.User.FindFirstValue(JwtRegisteredClaimNames.Email) ?? "";
 
@@ -57,7 +67,7 @@ public static class BillingEndpoints
                 {
                     Email = email,
                     Name = facility.Name,
-                    Metadata = new Dictionary<string, string> { ["facility_id"] = facilityId.ToString() }
+                    Metadata = new Dictionary<string, string> { ["facility_id"] = facilityId.ToString(), ["price_id"] = stripeOpts.PriceId }
                 }, cancellationToken: ct);
                 customerId = customer.Id;
                 facility.StripeCustomerId = customerId;
@@ -75,10 +85,10 @@ public static class BillingEndpoints
                 },
                 SuccessUrl = stripeOpts.SuccessUrl + "?session_id={CHECKOUT_SESSION_ID}",
                 CancelUrl = stripeOpts.CancelUrl,
-                Metadata = new Dictionary<string, string> { ["facility_id"] = facilityId.ToString() },
+                Metadata = new Dictionary<string, string> { ["facility_id"] = facilityId.ToString(), ["price_id"] = stripeOpts.PriceId },
                 SubscriptionData = new SessionSubscriptionDataOptions
                 {
-                    Metadata = new Dictionary<string, string> { ["facility_id"] = facilityId.ToString() }
+                    Metadata = new Dictionary<string, string> { ["facility_id"] = facilityId.ToString(), ["price_id"] = stripeOpts.PriceId }
                 }
             }, cancellationToken: ct);
 
@@ -95,7 +105,7 @@ public static class BillingEndpoints
             CancellationToken ct) =>
         {
             var stripeOpts = opts.Value;
-            StripeConfiguration.ApiKey = stripeOpts.SecretKey;
+            if (string.IsNullOrWhiteSpace(stripeOpts.WebhookSecret)) return Results.StatusCode(503);
 
             string json;
             using (var reader = new System.IO.StreamReader(ctx.Request.Body))
@@ -114,17 +124,24 @@ public static class BillingEndpoints
                 return Results.BadRequest(new { error = "Invalid webhook signature" });
             }
 
+            // Paid enrollment stays closed until reconciliation and durable event processing are implemented.
+            if (stripeEvent.Livemode) return Results.StatusCode(503);
             switch (stripeEvent.Type)
             {
                 case EventTypes.CheckoutSessionCompleted:
                 {
                     var session = stripeEvent.Data.Object as Session;
-                    if (session?.Metadata?.TryGetValue("facility_id", out var fid) == true
+                    if (session is { Mode: "subscription", PaymentStatus: "paid", SubscriptionId: not null, CustomerId: not null }
+                        && session.Metadata?.GetValueOrDefault("price_id") == stripeOpts.PriceId
+                        && !string.IsNullOrEmpty(stripeOpts.PriceId)
+                        && session.Metadata?.TryGetValue("facility_id", out var fid) == true
                         && Guid.TryParse(fid, out var facilityId))
                     {
                         var facility = await db.Facilities.FirstOrDefaultAsync(f => f.Id == facilityId, ct);
-                        if (facility is not null)
+                        if (facility is not null && facility.StripeCustomerId == session.CustomerId &&
+                            facility.StripeSubscriptionId == null)
                         {
+                            facility.PlanTier = Statera.Domain.PlanTier.Growth;
                             facility.PlanStatus = Statera.Domain.PlanStatus.Active;
                             facility.StripeCustomerId = session.CustomerId;
                             facility.StripeSubscriptionId = session.SubscriptionId;
@@ -142,16 +159,17 @@ public static class BillingEndpoints
                         && Guid.TryParse(fid, out var facilityId))
                     {
                         var facility = await db.Facilities.FirstOrDefaultAsync(f => f.Id == facilityId, ct);
-                        if (facility is not null)
+                        if (facility is not null && facility.StripeSubscriptionId == subscription.Id &&
+                            facility.StripeCustomerId == subscription.CustomerId)
                         {
                             if (stripeEvent.Type == EventTypes.CustomerSubscriptionDeleted
                                 || subscription.Status == "canceled")
                             {
                                 facility.PlanStatus = Statera.Domain.PlanStatus.Cancelled;
                             }
-                            else if (subscription.Status == "active" || subscription.Status == "trialing")
+                            else if (subscription.Status is "past_due" or "unpaid" && facility.PlanStatus != Statera.Domain.PlanStatus.Cancelled)
                             {
-                                facility.PlanStatus = Statera.Domain.PlanStatus.Active;
+                                facility.PlanStatus = Statera.Domain.PlanStatus.Expired;
                             }
                             await db.SaveChangesAsync(ct);
                         }
@@ -159,6 +177,7 @@ public static class BillingEndpoints
                     break;
                 }
 
+                case EventTypes.InvoicePaid:
                 case EventTypes.InvoicePaymentFailed:
                 {
                     var invoice = stripeEvent.Data.Object as Invoice;
@@ -166,9 +185,11 @@ public static class BillingEndpoints
                     {
                         var facility = await db.Facilities
                             .FirstOrDefaultAsync(f => f.StripeSubscriptionId == invoice.SubscriptionId, ct);
-                        if (facility is not null)
+                        if (facility is not null && facility.StripeCustomerId == invoice.CustomerId &&
+                            facility.PlanStatus != Statera.Domain.PlanStatus.Cancelled)
                         {
-                            facility.PlanStatus = Statera.Domain.PlanStatus.Expired;
+                            facility.PlanStatus = stripeEvent.Type == EventTypes.InvoicePaid && invoice.Paid
+                                ? Statera.Domain.PlanStatus.Active : Statera.Domain.PlanStatus.Expired;
                             await db.SaveChangesAsync(ct);
                         }
                     }

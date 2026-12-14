@@ -1,4 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -13,9 +13,9 @@ namespace Statera.Api.Endpoints;
 
 public static class AuthEndpoints
 {
-    public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder v1)
+    public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder v1, bool marketing)
     {
-        var g = v1.MapGroup("/auth").WithTags("Auth");
+        var g = v1.MapGroup("/auth").WithTags("Auth").RequireRateLimiting("public-form");
 
         g.MapPost("/login", async (
             [FromBody] LoginRequest req,
@@ -29,9 +29,9 @@ public static class AuthEndpoints
                 return Results.BadRequest(new { error = "Missing credentials" });
 
             var user = await um.FindByEmailAsync(req.Email);
-            if (user is null) return Results.Unauthorized();
+            if (user is null || (marketing && user.SystemRole != "Owner")) return Results.Unauthorized();
 
-            var result = await sm.CheckPasswordSignInAsync(user, req.Password, lockoutOnFailure: false);
+            var result = await sm.CheckPasswordSignInAsync(user, req.Password, lockoutOnFailure: true);
             if (!result.Succeeded) return Results.Unauthorized();
 
             // Owners get all facility IDs; others get only their assigned ones
@@ -109,6 +109,7 @@ public static class AuthEndpoints
         })
         .RequireAuthorization();
 
+        if (marketing) return v1;
         g.MapPost("/refresh", ([FromBody] RefreshTokenRequest req) =>
         {
             if (string.IsNullOrWhiteSpace(req.RefreshToken))
@@ -137,7 +138,7 @@ public static class AuthEndpoints
                 return Results.BadRequest(new { error = "CurrentPassword and NewPassword are required" });
 
             var user = await um.FindByIdAsync(userId);
-            if (user is null) return Results.Unauthorized();
+            if (user is null || (marketing && user.SystemRole != "Owner")) return Results.Unauthorized();
 
             var result = await um.ChangePasswordAsync(user, req.CurrentPassword, req.NewPassword);
             if (!result.Succeeded)
@@ -187,7 +188,7 @@ public static class AuthEndpoints
             var tokens = await jwt.CreateAsync(impersonated, new List<Guid> { staff.FacilityId }, ct, staff.Id);
             return Results.Ok(new AuthResponse(tokens.AccessToken, tokens.RefreshToken));
         })
-        .RequireAuthorization();
+        .RequireAuthorization("OwnerOnly");
 
         g.MapPost("/register", ([FromBody] RegisterUserRequest req) =>
         {
@@ -294,7 +295,7 @@ public static class AuthEndpoints
                 DisplayName = u.Email != null && nameMap.TryGetValue(u.Email, out var n) ? n : u.Email,
             }));
         })
-        .RequireAuthorization();
+        .RequireAuthorization("OwnerOnly");
 
         return v1;
     }

@@ -131,7 +131,7 @@ export default function PortalOpenShifts() {
   const weekEnd = weekStart.endOf("week");
   const today = dayjs().format("YYYY-MM-DD");
   const isCurrentWeek = weekStart.format("YYYY-MM-DD") === dayjs().startOf("week").format("YYYY-MM-DD");
-  const staffRole = user?.role?.trim().toLowerCase();
+  const [staffRole, setStaffRole] = useState<string>();
 
   const load = useCallback(async () => {
     const facilityId = user?.facilityIds?.[0];
@@ -147,6 +147,7 @@ export default function PortalOpenShifts() {
         listMyRequests(),
         getMyProfile().catch(() => null),
       ]);
+      setStaffRole(profile?.role?.trim().toLowerCase());
       setShifts(data);
       setMyRequests(reqs);
       if (profile?.licenseExpiresOn) {

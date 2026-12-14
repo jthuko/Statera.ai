@@ -210,8 +210,8 @@ export default function TimeOffPage() {
         </Box>
 
         {/* ── Requests tab ── */}
-        {tab === 0 && (
-          <TimeOffTable key={refreshKey} facilityId={facilityId} />
+        {tab === 0 && facilityId && (
+          <TimeOffTable key={facilityId + ':' + refreshKey} facilityId={facilityId} />
         )}
 
         {/* ── Staff Off Days tab ── */}

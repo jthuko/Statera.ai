@@ -10,24 +10,8 @@ namespace Statera.Api.Authorization;
 /// </summary>
 public static class TierEnforcement
 {
-    private static readonly HashSet<string> GrowthTiers =
-        new(StringComparer.OrdinalIgnoreCase) { "Growth", "Scale", "Enterprise" };
-
-    /// <summary>
-    /// Returns true if the calling user may access a Growth+ feature.
-    /// Trial status always passes. Active Starter accounts are blocked.
-    /// </summary>
-    public static bool CanAccessGrowthFeature(HttpContext ctx)
-    {
-        var planStatus = ctx.User.FindFirstValue("plan_status");
-        var planTier   = ctx.User.FindFirstValue("plan_tier");
-
-        // Trial users get full access while evaluating
-        if (string.Equals(planStatus, "Trial", StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return planTier != null && GrowthTiers.Contains(planTier);
-    }
+    public static bool CanAccessGrowthFeature(HttpContext ctx) =>
+        ctx.Items[typeof(TierEnforcement)] is true;
 
     /// <summary>Returns a 402 Payment Required response with upgrade details.</summary>
     public static IResult UpgradeRequired() =>

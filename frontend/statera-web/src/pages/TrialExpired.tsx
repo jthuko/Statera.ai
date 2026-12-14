@@ -19,15 +19,19 @@ const PLAN_FEATURES = [
 ];
 
 export default function TrialExpiredPage() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleUpgrade() {
+    if (user?.facilityIds?.length !== 1) {
+      setError("Billing requires one assigned facility. Contact support to select the billing account.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const res = await api.post<{ url: string }>("/billing/checkout-session");
+      const res = await api.post<{ url: string }>("/billing/checkout-session", null, { params: { facilityId: user.facilityIds[0], plan: "Growth" } });
       window.location.href = res.data.url;
     } catch {
       setError("Something went wrong. Please try again or contact hello@statera.ai.");

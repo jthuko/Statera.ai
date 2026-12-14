@@ -70,6 +70,8 @@ public static class FacilitiesEndpoints
             var e = new DomFacility
             {
                 Id = Guid.NewGuid(),
+                TrialStartUtc = DateTime.UtcNow,
+                TrialEndsUtc = DateTime.UtcNow.AddDays(7),
                 Name = req.Name.Trim(),
                 Address = req.Address.Trim(),
                 City = req.City.Trim(),
@@ -197,7 +199,7 @@ public static class FacilitiesEndpoints
                 $"/api/v1/facilities/{facilityId}/admins/{req.UserId}",
                 new FacilityAdminResponse(req.UserId, targetUser.Email ?? "", entry.FacilityRole, entry.AssignedUtc));
         })
-        .RequireAuthorization("Authenticated");
+        .RequireAuthorization("OwnerOnly");
 
         // DELETE /api/v1/facilities/{facilityId}/admins/{userId} — Owner only
         g.MapDelete("/{facilityId:guid}/admins/{userId}", async (

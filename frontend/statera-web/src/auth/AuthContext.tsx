@@ -1,5 +1,6 @@
 import React, { createContext, useEffect, useState } from "react";
 import api from "../api/axios";
+import { queryClient } from "../queryClient";
 
 export type SystemRole = "Owner" | "FacilityAdmin" | "Staff";
 export type PlanStatus = "Trial" | "Active" | "Expired" | "Cancelled";
@@ -234,6 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   function logout() {
+    queryClient.clear();
     localStorage.removeItem("statera:accessToken");
     localStorage.removeItem("statera:refreshToken");
     localStorage.removeItem("statera:user");

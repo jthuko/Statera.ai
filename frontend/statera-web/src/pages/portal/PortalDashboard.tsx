@@ -99,7 +99,7 @@ export default function PortalDashboard() {
 
         const [assignments, timeOff, activeEntry, rooms, shifts, profile] = await Promise.all([
           api.get("/assignments", {
-            params: { staffId: user.staffId, start: dayjs().toISOString(), end: dayjs().add(7, "day").toISOString() },
+            params: { staffId: user.staffId, fromUtc: dayjs().toISOString(), toUtc: dayjs().add(7, "day").toISOString() },
           }).then(r => r.data as { startUtc: string }[]).catch(() => []),
           listTimeOff({ staffId: user.staffId ?? undefined, status: "Pending", page: 1, pageSize: 5 }).catch(() => ({ items: [] })),
           getActiveEntry(user.staffId ?? undefined).catch(() => null),
@@ -133,13 +133,13 @@ export default function PortalDashboard() {
 
           const notifyKey = `statera:staff-license-alert:${user?.staffId}:${today.format("YYYY-MM-DD")}`;
           if (!localStorage.getItem(notifyKey)) {
-            if (licenseExp && licenseExp.isSameOrBefore(soonCutoff) && !licExpired) {
+            if (licenseExp && !licenseExp.isAfter(soonCutoff) && !licExpired) {
               addNotification("Your license expires within 30 days. Please update it.", "warning");
             }
             if (licExpired) {
               addNotification("Your license is expired. You cannot pick shifts until it is updated.", "error");
             }
-            if (cprExp && cprExp.isSameOrBefore(soonCutoff) && cprExp.isSameOrAfter(today)) {
+            if (cprExp && !cprExp.isAfter(soonCutoff) && !cprExp.isBefore(today)) {
               addNotification("Your CPR certification expires within 30 days.", "warning");
             }
             localStorage.setItem(notifyKey, "1");

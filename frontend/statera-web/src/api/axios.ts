@@ -122,10 +122,13 @@ api.interceptors.response.use(
       return Promise.reject(err);
     }
 
+    if (original.url?.endsWith("/auth/login")) return Promise.reject(err);
+
     // Avoid loops for auth endpoints
     if (isAuthEndpoint(original.url)) {
       localStorage.removeItem("statera:accessToken");
       localStorage.removeItem("statera:refreshToken");
+      localStorage.removeItem("statera:user");
       window.location.href = "/login";
       return Promise.reject(err);
     }
@@ -137,6 +140,7 @@ api.interceptors.response.use(
           if (!newToken) {
             localStorage.removeItem("statera:accessToken");
             localStorage.removeItem("statera:refreshToken");
+            localStorage.removeItem("statera:user");
             window.location.href = "/login";
             reject(err);
             return;
@@ -158,6 +162,7 @@ api.interceptors.response.use(
     if (!newToken) {
       localStorage.removeItem("statera:accessToken");
       localStorage.removeItem("statera:refreshToken");
+      localStorage.removeItem("statera:user");
       window.location.href = "/login";
       return Promise.reject(err);
     }

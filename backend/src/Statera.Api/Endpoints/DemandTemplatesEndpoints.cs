@@ -32,13 +32,13 @@ public static class DemandTemplatesEndpoints
             [FromRoute] Guid facilityId,
             [FromQuery(Name = "q")] string? q,
             [FromQuery] DemandTemplateStatus? status,
-            [FromQuery] int page,
-            [FromQuery] int pageSize,
+            [FromQuery(Name = "page")] int? requestedPage,
+            [FromQuery(Name = "pageSize")] int? requestedSize,
             [FromServices] AppDbContext db,
             CancellationToken ct) =>
         {
-            page = page <= 0 ? 1 : page;
-            pageSize = pageSize is <= 0 or > 200 ? 20 : pageSize;
+            var page = requestedPage is > 0 ? requestedPage.Value : 1;
+            var pageSize = requestedSize is > 0 and <= 200 ? requestedSize.Value : 20;
 
             var query = db.DemandTemplates
                 .AsNoTracking()

@@ -9,7 +9,7 @@ namespace Statera.Infrastructure
 {
     public class JwtOptions
     {
-        public string Key { get; set; } = "dev-secret-please-change-to-32-bytes-minimum";
+        public string Key { get; set; } = "";
         public string Issuer { get; set; } = "statera";
         public string Audience { get; set; } = "statera-web";
         public int AccessMinutes { get; set; } = 60;

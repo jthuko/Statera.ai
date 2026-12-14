@@ -1,4 +1,4 @@
-﻿// backend/src/Statera.Infrastructure/AppDbContext.cs
+// backend/src/Statera.Infrastructure/AppDbContext.cs
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +45,7 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<StaffLicense> StaffLicenses => Set<StaffLicense>();
     public DbSet<StaffAvailability> StaffAvailabilities => Set<StaffAvailability>();
     public DbSet<Assignment> Assignments => Set<Assignment>();
+    public DbSet<DemoLead> DemoLeads => Set<DemoLead>();
     public DbSet<TimeOffRequest> TimeOffRequests => Set<TimeOffRequest>();
     public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<Unit> Units => Set<Unit>();

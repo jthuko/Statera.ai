@@ -58,8 +58,15 @@ builder.Services.AddHttpClient("anthropic", c =>
     c.DefaultRequestHeaders.Add("anthropic-version", "2023-06-01");
 });
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? "dev-secret-please-change-to-32-bytes-minimum";
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) && builder.Environment.IsDevelopment())
+{
+    jwtKey = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
+    builder.Configuration["Jwt:Key"] = jwtKey;
+}
+if (string.IsNullOrWhiteSpace(jwtKey)) throw new InvalidOperationException("Configure Jwt__Key.");
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32 || (!builder.Environment.IsDevelopment() && jwtKey.StartsWith("dev-", StringComparison.OrdinalIgnoreCase)))
+    throw new InvalidOperationException("A dedicated JWT signing key of at least 32 bytes is required.");
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -120,15 +127,38 @@ builder.Services.AddSwaggerGen(o =>
     });
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.AddPolicy("public-form", ctx =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            (ctx.Connection.RemoteIpAddress?.ToString(), ctx.Request.Path.StartsWithSegments("/api/v1/auth")),
+            _ => new() { PermitLimit = 12, Window = TimeSpan.FromMinutes(1) }));
+});
+builder.Services.AddProblemDetails();
 var app = builder.Build();
 
-// Serve Swagger in all environments (root redirects to /swagger below)
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+if (!app.Environment.IsDevelopment()) app.UseExceptionHandler();
+if (app.Environment.IsDevelopment())
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Statera AI API v1");
-});
+    app.UseSwagger();
+    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Statera AI API v1"));
 
+    app.MapGet("/", () => Results.Redirect("/swagger"));
+}
+
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin";
+    ctx.Response.Headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+    if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.Headers.CacheControl = "no-store";
+    await next();
+});
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -139,31 +169,35 @@ var v1 = app.MapGroup("/api/v1");
 v1.MapPingEndpoints();
 v1.MapHealthEndpoints();
 
-v1.MapAuthEndpoints();            
-v1.MapUsersEndpoints();           
-v1.MapFacilitiesEndpoints();
-v1.MapUnitsEndpoints();           
-v1.MapStaffEndpoints();
-v1.MapAssignmentsEndpoints();    
-v1.MapSchedulesEndpoints();    
-v1.MapSchedulerEndpoints();
-v1.MapTemplatesEndpoints();      
-v1.MapRequestsEndpoints();        
-v1.MapConstraintsEndpoints();
-v1.MapForecastEndpoints();
-v1.MapRolesEndpoints();           
-v1.MapTimeOffEndpoints();
-v1.MapDemandTemplatesEndpoints();
-v1.MapTimeClockEndpoints();
-v1.MapChatEndpoints();
-v1.MapHelpEndpoints();
-v1.MapOpenShiftEndpoints();
-v1.MapIntegrationsEndpoints();
-v1.MapBillingEndpoints();
-
-
-// Convenience: root -> Swagger
-app.MapGet("/", () => Results.Redirect("/swagger"));
+v1.MapLeads();
+var marketing = app.Configuration.GetValue("Launch:MarketingOnly", !app.Environment.IsDevelopment());
+v1.MapAuthEndpoints(marketing);
+if (!marketing)
+{
+v1.MapGroup("").RequireAuthorization("OwnerOnly").MapUsersEndpoints();
+var secured = v1.MapGroup("").RequireAuthorization().AddEndpointFilter<Statera.Api.Authorization.FacilityScopeFilter>();
+secured.MapFacilitiesEndpoints();
+secured.MapUnitsEndpoints();
+secured.MapStaffEndpoints();
+secured.MapAssignmentsEndpoints();
+secured.MapSchedulesEndpoints();
+secured.MapSchedulerEndpoints();
+secured.MapTemplatesEndpoints();
+v1.MapGroup("").RequireAuthorization("OwnerOnly").MapRequestsEndpoints();
+secured.MapConstraintsEndpoints();
+secured.MapForecastEndpoints();
+secured.MapRolesEndpoints();
+secured.MapTimeOffEndpoints();
+secured.MapDemandTemplatesEndpoints();
+secured.MapTimeClockEndpoints();
+secured.MapChatEndpoints();
+secured.MapHelpEndpoints();
+secured.MapOpenShiftEndpoints();
+secured.MapIntegrationsEndpoints();
+    if (app.Configuration.GetValue<bool>("Launch:SandboxBilling")) v1.MapBillingEndpoints();
+}
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
 
 // Deployment applies reviewed migrations separately from web startup.
 if (app.Environment.IsDevelopment())

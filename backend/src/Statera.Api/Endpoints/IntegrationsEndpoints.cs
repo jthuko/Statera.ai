@@ -59,6 +59,7 @@ public static class IntegrationsEndpoints
             if (string.IsNullOrWhiteSpace(providerOptions.AuthorizationEndpoint))
                 return Results.BadRequest(new { error = "Integration is not configured." });
 
+            if (string.IsNullOrWhiteSpace(opt.Value.StateSigningKey)) return Results.StatusCode(503);
             var state = CreateState(new IntegrationState(facilityId, normalizedProvider, Guid.NewGuid().ToString("N")), opt.Value.StateSigningKey);
             var authUrl = BuildAuthUrl(providerOptions, state);
 
@@ -212,6 +213,7 @@ public static class IntegrationsEndpoints
             if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(state))
                 return Results.BadRequest(new { error = "Missing code or state" });
 
+            if (string.IsNullOrWhiteSpace(opt.Value.StateSigningKey)) return Results.StatusCode(503);
             if (!TryValidateState(state, opt.Value.StateSigningKey, out var parsedState))
                 return Results.BadRequest(new { error = "Invalid state" });
 

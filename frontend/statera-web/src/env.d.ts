@@ -1,5 +1,6 @@
 interface ImportMetaEnv {
-  readonly VITE_API_BASE_URL: string;   // e.g. http://localhost:5198
+  readonly VITE_MARKETING_ONLY?: string;
+  readonly VITE_API_BASE_URL?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;
